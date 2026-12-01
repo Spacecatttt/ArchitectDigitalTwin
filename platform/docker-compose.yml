@@ -2,6 +2,7 @@
 # Eclipse Ditto + брокер MQTT + сховище часових рядів + подання (ЛР 2, варіант 3)
 # ЛР 3: web віддає також 3D-сцену /scene/; сервер сеансу (session/server.js, порт 8091)
 # запускається окремо на Node.js
+# ЛР 4: брокер лише на 8883 (взаємний TLS, файл прав acl), сертифікати — security/pki.sh
 name: dt
 include:
   - path:
@@ -11,9 +12,11 @@ include:
 services:
   mosquitto:
     image: eclipse-mosquitto:2
-    ports: ["127.0.0.1:1883:1883"]
+    ports: ["127.0.0.1:8883:8883"]      # ЛР 4: лише MQTT через взаємний TLS
     volumes:
       - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./acl:/mosquitto/config/acl:ro
+      - ./certs:/mosquitto/certs:ro
 
   web:
     image: nginx:1.27-alpine

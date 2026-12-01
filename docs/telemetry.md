@@ -2,6 +2,8 @@
 
 ЛР 2, заняття 3. Маршрут: емулятор граничного шлюзу (`emulator/emulator.py`, OME) → Mosquitto (порт 1883) → з’єднання Ditto `mqtt-telemetry` з відображенням `platform/mapping.js` (DCE) → двійник `org.pzks:cnc-1` (DTE) → SSE через проксі `web` → вебподання `ui/index.html` (UE).
 
+> **ЛР 4.** Канал захищено: брокер слухає лише порт 8883 (взаємний TLS 1.3, файл прав `platform/acl`), повідомлення несе поле `mac` — тег HMAC-SHA-256, а Ditto читає топік `pzks/<верстат>/verified` після перевіряльника `security/verifier.py`. Команди `mosquitto_sub`/`mosquitto_pub` нижче стосуються конфігурації ЛР 2; див. `threat-model.md`.
+
 ## Перевірка брокера
 
 ```

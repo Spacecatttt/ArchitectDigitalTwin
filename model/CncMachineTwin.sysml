@@ -95,6 +95,19 @@ package CncMachineTwin {
                 attribute openPlainPorts : Integer;
                 require constraint { openPlainPorts == 0 }
             }
+            requirement <'NFR-07'> telemetryIntegrity {
+                doc /* ЛР 4: тег HMAC-SHA-256 над топіком, seq, ts і даними; умова прийому
+                     * (вікно номерів 64, відхилення часу 5 с); 0 підроблених, повторених
+                     * або застарілих повідомлень змінюють стан двійника. */
+                attribute acceptedForged : Integer;
+                require constraint { acceptedForged == 0 }
+            }
+            requirement <'NFR-08'> deviceAuthentication {
+                doc /* ЛР 4: взаємний TLS, ім'я користувача MQTT = CN сертифіката, шлюз пише
+                     * лише у pzks/<CN>/telemetry; 0 підключень без сертифіката. */
+                attribute anonymousConnections : Integer;
+                require constraint { anonymousConnections == 0 }
+            }
         }
     }
 
@@ -210,7 +223,7 @@ package CncMachineTwin {
         }
 
         // ---- Наскрізна сутність ----
-        part def SecurityService { doc /* Keycloak RBAC, TLS і OPC UA сертифікати */ }
+        part def SecurityService { doc /* Keycloak RBAC, TLS і OPC UA сертифікати; ЛР 4: перевіряльник телеметрії (HMAC, умова прийому) */ }
         part def DataQuality     { doc /* Валідація відліків, позначки якості */ }
         part def InfoModel       { doc /* Уніфікована схема відліку й стану з одиницями */ }
 
@@ -407,6 +420,14 @@ package CncMachineTwin {
             doc /* ЛР 3: nmap, перевірка конфігурацій TLS/OPC UA, тест доступу ролями */
             objective { verify CrossCutting::security; }
         }
+        verification def TelemetryIntegrityTest {
+            doc /* ЛР 4: модульні й інтеграційні тести перевіряльника, сценарії 4–6 attack.py */
+            objective { verify CrossCutting::telemetryIntegrity; }
+        }
+        verification def DeviceAuthenticationTest {
+            doc /* ЛР 4: інтеграційні тести mTLS і прав на топіки, сценарії 1–2 attack.py */
+            objective { verify CrossCutting::deviceAuthentication; }
+        }
     }
 
     // =====================================================================
@@ -432,5 +453,7 @@ package CncMachineTwin {
         satisfy DTE_OperationAndManagement::retention by context.platform.archive;
         satisfy CrossCutting::dataQuality by context.platform.dataQuality;
         satisfy CrossCutting::security by context.platform.security;
+        satisfy CrossCutting::telemetryIntegrity by context.platform.security;
+        satisfy CrossCutting::deviceAuthentication by context.platform.broker;
     }
 }

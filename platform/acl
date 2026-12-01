@@ -1,0 +1,12 @@
+# Права на топіки. Ім’я користувача (%u) — CN клієнтського сертифіката.
+# Кожен шлюз верстата (cnc-1, cnc-2, …) пише лише у власний топік телеметрії.
+pattern write pzks/%u/telemetry
+
+# Перевіряльник читає телеметрію всіх верстатів і пише перевірену
+user verifier
+topic read pzks/+/telemetry
+topic write pzks/+/verified
+
+# З’єднання платформи Eclipse Ditto читає лише перевірену телеметрію
+user ditto
+topic read pzks/+/verified

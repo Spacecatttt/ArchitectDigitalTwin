@@ -7,3 +7,11 @@ helper/
 scene/node_modules/
 scene/tiles/
 session/node_modules/
+
+# ЛР 4: секрети
+platform/certs/*.key
+platform/certs/*.srl
+security/keys/
+emulator/seq.txt
+.pytest_cache/
+.lr4-logs/

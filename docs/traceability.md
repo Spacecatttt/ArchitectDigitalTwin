@@ -2,32 +2,36 @@
 
 Модель: `model/CncMachineTwin.sysml` (SysML v2), пакети `Traceability` (зв’язки **satisfy**) і `Verification` (зв’язки **verify** у `verification def`). Блоки — ті самі, що в стовпці «Блок SysML» `iso23247-mapping.md` і на `diagrams/components.mmd`.
 
-| Вимога | Елемент архітектури (блок, satisfy) | Перевірка (verification def, verify) | Коли |
-|---|---|---|---|
-| FR-01 | Граничний шлюз: збирання даних (`edge.collection : DataCollection`) | `SignalCollectionTest` — 30-хв прогін з емулятором ЧПК і DAQ: 13 сигналів, частоти й мітки часу відповідають реєстру | ЛР 2 |
-| FR-02 | Обчислення ознак вібрації (`edge.featureExtractor : FeatureExtractor`) | `FeatureComparisonTest` — ознаки шлюзу порівнюються з еталонним розрахунком numpy на записаному сигналі, відхилення < 1 % | ЛР 2 |
-| FR-03 | Веб-панель (`ui : OperatorUi`) | `LiveViewAcceptanceTest` — сценарій приймання з оператором: усі поля панелі присутні й оновлюються | ЛР 4 |
-| FR-04 | Служба аналітики (`analytics : AnalyticsService`) | `ChatterInjectionTest` — відтворення запису з автоколиваннями та перевантаженням, перевірка появи сповіщень | ЛР 4 |
-| FR-05 | Служба аналітики (`analytics : AnalyticsService`) | `ToolWearReplayTest` — прогін історії інструмента до 80 % ресурсу, перевірка попередження | ЛР 4 |
-| FR-06 | Сховище часових рядів (`tsdb : TimeSeriesStore`) | `HistoryQueryTest` — запити за інтервалом, тренди, вивантаження CSV | ЛР 2 |
-| FR-07 | Модуль валідації відліків (`dataQuality : DataQuality`) | `DataQualityRulesTest` — модульні тести правил якості на синтетичних аномаліях | ЛР 2 |
-| FR-08 | Служба аналітики формує звіт (`analytics : AnalyticsService`), адаптер MES передає показники (`mes : MesAdapter`) | `ShiftReportFormatTest` — перевірка формату звіту й обміну з MES-заглушкою | ЛР 4 |
-| NFR-01 | Служба синхронізації стану (`sync : SyncService`) | `SyncLatencyMeasurement` — мітки джерела та API, 30 хв, p95 ≤ 200 мс | ЛР 2 |
-| NFR-02 | Twin API, маршрут «датчик — подання» (`api : TwinApi`) | `EndToEndComparativeRun` — порівняльний прогін Г-01 (опитування / push), медіана й p95 ≤ 500 мс | ЛР 4 |
-| NFR-03 | Брокер телеметрії, масштабування (`broker : TelemetryBroker`) | `LoadTest` — навантажувальний прогін 1 і 10 емуляторів верстатів, зростання p95 ≤ 30 % | ЛР 2 |
-| NFR-04 | Сховище часових рядів і політика зберігання (`tsdb : TimeSeriesStore`), архів сирих даних (`archive : RawArchive`) | `StorageGrowthTest` — 7-денний прогін, фактичний розмір БД, екстраполяція ≤ 100 ГБ/рік | ЛР 2 |
-| NFR-05 | Буфер на шлюзі (`edge.buffer : EdgeBuffer`) | `OutageInjectionTest` — відключення мережі на 15 хв, кількість відліків до й після | ЛР 2 |
-| NFR-06 | Служба ідентифікації та доступу (`security : SecurityService`) | `SecurityScanTest` — nmap, перевірка конфігурацій TLS/OPC UA, тест доступу кожною роллю | ЛР 3 |
+<!-- AUTO:trace_matrix -->
+| Вимога | Елемент архітектури (блок, satisfy) | Перевірка (verification def, verify) | Коли | Результат (ЛР 4) |
+|---|---|---|---|---|
+| FR-01 | Граничний шлюз: збирання даних (`edge.collection : DataCollection`) | `SignalCollectionTest` — 30-хв прогін з емулятором ЧПК і DAQ: 13 сигналів, частоти й мітки часу відповідають реєстру | ЛР 2 | **очікує прогону**: `test_all_fields_reach_twin`, `test_genuine_message_reaches_twin_and_history`, `test_mapping_covers_all_contract_fields`; ЛР 2 — `consistency.py` — немає results/tests.xml; 2026-12-01, редакція `72a2607` |
+| FR-02 | Обчислення ознак вібрації (`edge.featureExtractor : FeatureExtractor`) | `FeatureComparisonTest` — ознаки шлюзу порівнюються з еталонним розрахунком numpy на записаному сигналі, відхилення < 1 % | ЛР 2 | **заплановано**: `FeatureComparisonTest`: ознаки шлюзу проти numpy на записі сирої вібрації 5 кГц — на стенді ознаки генерує емулятор, сирого сигналу 5 кГц немає; потрібен запис з акселерометра (етап 2); 2026-12-01, редакція `72a2607` |
+| FR-03 | Веб-панель (`ui : OperatorUi`) | `LiveViewAcceptanceTest` — сценарій приймання з оператором: усі поля панелі присутні й оновлюються | ЛР 4 | **заплановано**: `LiveViewAcceptanceTest`: сценарій з оператором, 5 учасників — потрібні оператори цеху; сценарій і анкету підготовлено; 2026-12-01, редакція `72a2607` |
+| FR-04 | Служба аналітики (`analytics : AnalyticsService`) | `ChatterInjectionTest` — відтворення запису з автоколиваннями та перевантаженням, перевірка появи сповіщень | ЛР 4 | **заплановано**: `ChatterInjectionTest`: емулятор відтворює епізод автоколивань (кожен 3-й цикл), 5 учасників — валідація з людьми не проводилась; звукового сповіщення й перевантаження S02 > 120 % ще не реалізовано; 2026-12-01, редакція `72a2607` |
+| FR-05 | Служба аналітики (`analytics : AnalyticsService`) | `ToolWearReplayTest` — прогін історії інструмента до 80 % ресурсу, перевірка попередження | ЛР 4 | **заплановано**: `ToolWearReplayTest`: прогін історії інструмента — служба оцінки зносу не реалізована (етап 3 дорожньої карти); 2026-12-01, редакція `72a2607` |
+| FR-06 | Сховище часових рядів (`tsdb : TimeSeriesStore`) | `HistoryQueryTest` — запити за інтервалом, тренди, вивантаження CSV | ЛР 2 | **очікує прогону**: `test_genuine_message_reaches_twin_and_history`; ЛР 2 — запити `consistency.py`, панель Grafana — немає results/tests.xml; 2026-12-01, редакція `72a2607` |
+| FR-07 | Модуль валідації відліків (`dataQuality : DataQuality`) | `DataQualityRulesTest` — модульні тести правил якості на синтетичних аномаліях | ЛР 2 | **очікує прогону**: `test_out_of_range_value_rejected`, `test_emulator_stays_within_model_ranges`, `test_window_and_duplicates`, `test_stale_time_rejected` — немає results/tests.xml; 2026-12-01, редакція `72a2607` |
+| FR-08 | Служба аналітики формує звіт (`analytics : AnalyticsService`), адаптер MES передає показники (`mes : MesAdapter`) | `ShiftReportFormatTest` — перевірка формату звіту й обміну з MES-заглушкою | ЛР 4 | **заплановано**: `ShiftReportFormatTest`: звіт і MES-заглушка — звіт за зміну й адаптер MES не реалізовано (етап 2); 2026-12-01, редакція `72a2607` |
+| NFR-01 | Служба синхронізації стану (`sync : SyncService`) | `SyncLatencyMeasurement` — мітки джерела та API, 30 хв, p95 ≤ 200 мс | ЛР 2 | **очікує прогону**: `test_sync_latency_nfr01` — немає results/tests.xml; 2026-12-01, редакція `72a2607` |
+| NFR-02 | Twin API, маршрут «датчик — подання» (`api : TwinApi`) | `EndToEndComparativeRun` — порівняльний прогін Г-01 (опитування / push), медіана й p95 ≤ 500 мс | ЛР 4 | **очікує прогону**: експеримент Г-01, варіант B (push), `experiment/run.py` — немає results/experiment.csv; 2026-12-01, редакція `72a2607` |
+| NFR-03 | Брокер телеметрії, масштабування (`broker : TelemetryBroker`) | `LoadTest` — навантажувальний прогін 1 і 10 емуляторів верстатів, зростання p95 ≤ 30 % | ЛР 2 | **заплановано**: `LoadTest`: 10 двійників × 10 пов./с проти 1 двійника — у ЛР 2 виміряно лише один двійник під 100 пов./с (p95 = 67 мс) — оцінка зверху; прогону з 10 окремими двійниками ще не було; 2026-12-01, редакція `72a2607` |
+| NFR-04 | Сховище часових рядів і політика зберігання (`tsdb : TimeSeriesStore`), архів сирих даних (`archive : RawArchive`) | `StorageGrowthTest` — 7-денний прогін, фактичний розмір БД, екстраполяція ≤ 100 ГБ/рік | ЛР 2 | **заплановано**: `StorageGrowthTest`: 7-денний прогін — виконано лише розрахунок (≈ 7,9 ГБ/рік, ЛР 2); 7-денного прогону не було; 2026-12-01, редакція `72a2607` |
+| NFR-05 | Буфер на шлюзі (`edge.buffer : EdgeBuffer`) | `OutageInjectionTest` — відключення мережі на 15 хв, кількість відліків до й після | ЛР 2 | **заплановано**: `OutageInjectionTest`: розрив мережі 15 хв — емулятор не має буфера граничного шлюзу (етап 2); 2026-12-01, редакція `72a2607` |
+| NFR-06 | Служба ідентифікації та доступу (`security : SecurityService`) | `SecurityScanTest` — nmap, перевірка конфігурацій TLS/OPC UA, тест доступу кожною роллю | ЛР 3 | **очікує прогону**: `test_plaintext_mqtt_port_closed`; сканування `nmap -p- 127.0.0.1` — немає results/tests.xml; 2026-12-01, редакція `72a2607` |
+| NFR-07 | Служба безпеки: перевіряльник телеметрії `security/verifier.py` (`security : SecurityService`) | `TelemetryIntegrityTest` — модульні й інтеграційні тести, сценарії 4–6 `attack.py` | ЛР 4 | **очікує прогону**: модульні тести перевіряльника, `test_forged_message_does_not_change_twin`, `test_duplicate_is_applied_once`, `test_stale_timestamp_rejected`; `attack.py` 4–6 — немає results/tests.xml; 2026-12-01, редакція `72a2607` |
+| NFR-08 | Брокер телеметрії: взаємний TLS і файл прав `platform/acl` (`broker : TelemetryBroker`) | `DeviceAuthenticationTest` — інтеграційні тести, сценарії 1–2 `attack.py` | ЛР 4 | **очікує прогону**: `test_client_without_certificate_rejected`, `test_foreign_topic_denied_by_acl`; `attack.py` 1–2 — немає results/tests.xml; 2026-12-01, редакція `72a2607` |
+<!-- /AUTO:trace_matrix -->
 
 Шлях до блоку в моделі: `context.platform.<…>`, наприклад `satisfy DCE_DataCollection::collectSignals by context.platform.edge.collection;`.
 
 ## Покриття
 
-Загальна кількість вимог |R| = 14 (8 FR + 6 NFR). Кожна має щонайменше один зв’язок satisfy (|R_т| = 14; FR-08 і NFR-04 — по два) і одну перевірку verify (|R_в| = 14):
+Загальна кількість вимог |R| = 16 (8 FR + 8 NFR; NFR-07 і NFR-08 додано в ЛР 4). Кожна має щонайменше один зв’язок satisfy (|R_т| = 16; FR-08 і NFR-04 — по два) і одну перевірку verify (|R_в| = 16):
 
 ```
-C_т = |R_т| / |R| · 100 % = 14 / 14 · 100 % = 100 %
-C_в = |R_в| / |R| · 100 % = 14 / 14 · 100 % = 100 %,   C_в ≤ C_т — виконано
+C_т = |R_т| / |R| · 100 % = 16 / 16 · 100 % = 100 %
+C_в = |R_в| / |R| · 100 % = 16 / 16 · 100 % = 100 %,   C_в ≤ C_т — виконано
 ```
 
 Порожніх клітинок немає. Обчислення повторюється автоматично з тексту моделі, із перевіркою, що ідентифікатори в `requirements.md`, моделі й цій матриці збігаються:
@@ -52,10 +56,12 @@ NFR-03   context.platform.broker                           LoadTest
 NFR-04   context.platform.tsdb, context.platform.archive   StorageGrowthTest
 NFR-05   context.platform.edge.buffer                      OutageInjectionTest
 NFR-06   context.platform.security                         SecurityScanTest
+NFR-07   context.platform.security                         TelemetryIntegrityTest
+NFR-08   context.platform.broker                           DeviceAuthenticationTest
 
-|R| = 14;  |R_т| = 14;  |R_в| = 14
-C_т = 14/14 · 100 % = 100%
-C_в = 14/14 · 100 % = 100%
+|R| = 16;  |R_т| = 16;  |R_в| = 16
+C_т = 16/16 · 100 % = 100%
+C_в = 16/16 · 100 % = 100%
 
 Узгодженість: OK — ідентифікатори збігаються в усіх трьох місцях
 ```

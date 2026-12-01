@@ -10,6 +10,11 @@
 
 Кожне повідомлення записується також у results/source.csv — це «істина джерела»,
 з якою порівнюють стан двійника.
+
+ЛР 4: канал захищено (emulator/secure.py) — взаємний TLS з сертифікатом
+platform/certs/<name>.crt, тег HMAC-SHA-256 (поле mac) над топіком, seq, ts і даними;
+номер seq продовжується між запусками (emulator/seq.txt), інакше перевіряльник
+відкинув би нові повідомлення як застарілі.
 """
 import argparse
 import csv
@@ -18,9 +23,8 @@ import math
 import random
 import time
 
-import paho.mqtt.client as mqtt
+from secure import connect, first_seq, load_key, sign
 
-BROKER, PORT = "127.0.0.1", 1883   # не localhost: у Windows він спершу йде на ::1, а порти стенда відкриті лише на 127.0.0.1
 FIELDS = ["seq", "ts", "x", "y", "z", "f", "ix", "s", "ld", "tb",
           "md", "tl", "al", "pg", "pc", "tc", "vr", "vp", "vc", "vk", "b1", "b2", "b3", "b4"]
 CYCLE = 120.0        # с, цикл обробки однієї деталі
@@ -95,30 +99,32 @@ def main():
     args = ap.parse_args()
 
     topic = f"pzks/{args.name}/telemetry"
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-    client.connect(BROKER, PORT)
-    client.loop_start()
+    client, key = connect(args.name), load_key(args.name)
     print(f"Публікація в {topic}, {args.rate} повідомл./с. Ctrl+C — зупинка")
 
-    period, seq, next_time = 1 / args.rate, 0, time.time()
+    period, next_time = 1 / args.rate, time.time()
+    first = seq = first_seq()
     state = {"tb": 31.0, "tc": 22.5, "t0": time.time()}
+    info = None
     with open("results/source.csv", "w", newline="") as f:
         log = csv.writer(f)
         log.writerow(FIELDS)
         try:
-            while args.count == 0 or seq < args.count:
+            while args.count == 0 or seq - first < args.count:
                 seq += 1
                 now = time.time()
                 msg = {"seq": seq, "ts": int(now * 1000), **sample(now, state)}
-                client.publish(topic, json.dumps(msg), qos=1)
+                info = client.publish(topic, json.dumps(sign(key, topic, msg)), qos=1)
                 log.writerow([msg[k] for k in FIELDS])
                 next_time += period
                 time.sleep(max(0.0, next_time - time.time()))
         except KeyboardInterrupt:
             pass
+    if info is not None:
+        info.wait_for_publish(timeout=5)     # дочекатися останнього PUBACK
     client.loop_stop()
     client.disconnect()
-    print(f"Надіслано повідомлень: {seq}")
+    print(f"Надіслано повідомлень: {seq - first}")
 
 
 if __name__ == "__main__":

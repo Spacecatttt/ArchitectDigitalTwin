@@ -1,0 +1,34 @@
+%% Діаграма потоків даних (DFD) каналу телеметрії верстата cnc-1, ЛР 4.
+%% Межі довіри — блоки subgraph (зони за IEC 62443). Рендеринг:
+%% npx -y @mermaid-js/mermaid-cli -i dfd.mmd -o dfd.svg
+flowchart LR
+  subgraph field["Зона поля (цех), SL-T 2"]
+    cnc["ЧПК SINUMERIK 828D і DAQ (емулятор)"]
+    gw["Граничний шлюз cnc-1 (emulator.py)"]
+  end
+  subgraph exchange["Зона обміну (DMZ OT/IT), SL-T 2"]
+    broker["Mosquitto, порт 8883, файл прав acl"]
+  end
+  subgraph platform["Зона платформи, SL-T 2"]
+    verifier["Перевіряльник (verifier.py)"]
+    ditto["Eclipse Ditto: двійник org.pzks:cnc-1"]
+    history["Історик, InfluxDB"]
+    web["nginx web: проксі лише GET"]
+    session["Сервер сеансу 3D, порт 8091"]
+  end
+  subgraph users["Зона користувачів (офіс, цех), SL-T 1"]
+    ui["Вебподання, 3D-сцена, Grafana (браузери)"]
+  end
+  attacker(["Порушник: attack.py"])
+
+  cnc -->|"П0: OPC UA, ознаки вібрації (у межах зони)"| gw
+  gw -->|"П1: telemetry, mTLS cnc-1, тег HMAC, seq, ts"| broker
+  broker -->|"П2: telemetry, mTLS verifier"| verifier
+  verifier -->|"П3: verified, mTLS verifier"| broker
+  broker -->|"П4: verified, mTLS ditto"| ditto
+  ditto -->|"П5: SSE"| history
+  ditto -->|"П6: стан, SSE"| web
+  web -->|"П7: HTTP і SSE, без TLS"| ui
+  ui <-->|"П8: WebSocket ws://, без TLS"| session
+  history -->|"П9: Grafana, HTTP"| ui
+  attacker -.->|"без сертифіката, чужий топік, підміна, відтворення"| broker

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" font-family="Segoe UI, Arial, sans-serif" font-size="12">
+  <title>DFD каналу телеметрії cnc-1: зони довіри, потоки П0–П9</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
+    <style>
+      .zone{fill:none;stroke:#555;stroke-width:1.5;stroke-dasharray:7 5}
+      .zt{font-weight:600;font-size:13px;fill:#333}
+      .n{fill:#eef4fb;stroke:#3b6ea5;stroke-width:1.2}
+      .nt{fill:#1b2a3a;text-anchor:middle}
+      .l{stroke:#333;stroke-width:1.3;fill:none}
+      .lt{fill:#333;font-size:11px}
+      .warn{fill:#c0392b;font-size:11px}
+    </style>
+  </defs>
+  <rect width="1180" height="560" fill="#fff"/>
+
+  <!-- зони довіри -->
+  <rect class="zone" x="15" y="40" width="230" height="330" rx="8"/>
+  <text class="zt" x="25" y="60">Зона поля (цех), SL-T 2</text>
+  <rect class="zone" x="275" y="40" width="200" height="330" rx="8"/>
+  <text class="zt" x="285" y="60">Зона обміну (DMZ), SL-T 2</text>
+  <rect class="zone" x="505" y="40" width="370" height="480" rx="8"/>
+  <text class="zt" x="515" y="60">Зона платформи, SL-T 2</text>
+  <rect class="zone" x="905" y="40" width="260" height="480" rx="8"/>
+  <text class="zt" x="915" y="60">Зона користувачів, SL-T 1</text>
+
+  <!-- вузли -->
+  <rect class="n" x="35" y="90" width="190" height="56" rx="6"/>
+  <text class="nt" x="130" y="113">ЧПК SINUMERIK 828D</text>
+  <text class="nt" x="130" y="130">і модуль DAQ (емулятор)</text>
+
+  <rect class="n" x="35" y="220" width="190" height="56" rx="6"/>
+  <text class="nt" x="130" y="243">Граничний шлюз cnc-1</text>
+  <text class="nt" x="130" y="260">emulator.py, secure.py</text>
+
+  <rect class="n" x="295" y="220" width="160" height="56" rx="6"/>
+  <text class="nt" x="375" y="243">Mosquitto :8883</text>
+  <text class="nt" x="375" y="260">mTLS, файл прав acl</text>
+
+  <rect class="n" x="530" y="90" width="150" height="56" rx="6"/>
+  <text class="nt" x="605" y="113">Перевіряльник</text>
+  <text class="nt" x="605" y="130">verifier.py, умова (1)</text>
+
+  <rect class="n" x="530" y="220" width="150" height="56" rx="6"/>
+  <text class="nt" x="605" y="243">Eclipse Ditto</text>
+  <text class="nt" x="605" y="260">двійник org.pzks:cnc-1</text>
+
+  <rect class="n" x="710" y="300" width="150" height="56" rx="6"/>
+  <text class="nt" x="785" y="323">Історик, InfluxDB</text>
+  <text class="nt" x="785" y="340">:8086</text>
+
+  <rect class="n" x="710" y="190" width="150" height="56" rx="6"/>
+  <text class="nt" x="785" y="213">nginx web :8090</text>
+  <text class="nt" x="785" y="230">проксі API лише GET</text>
+
+  <rect class="n" x="710" y="420" width="150" height="56" rx="6"/>
+  <text class="nt" x="785" y="443">Сервер сеансу 3D</text>
+  <text class="nt" x="785" y="460">session/server.js :8091</text>
+
+  <rect class="n" x="930" y="250" width="215" height="70" rx="6"/>
+  <text class="nt" x="1037" y="275">Вебподання, 3D-сцена,</text>
+  <text class="nt" x="1037" y="292">Grafana (браузери технолога,</text>
+  <text class="nt" x="1037" y="309">майстра, наладчика)</text>
+
+  <!-- порушник -->
+  <rect x="295" y="420" width="160" height="56" rx="28" fill="#fdecea" stroke="#c0392b" stroke-dasharray="5 3"/>
+  <text class="nt" x="375" y="443" fill="#c0392b">Порушник</text>
+  <text class="nt" x="375" y="460" fill="#c0392b">security/attack.py</text>
+
+  <!-- потоки -->
+  <path class="l" d="M130,146 V220" marker-end="url(#a)"/>
+  <text class="lt" x="137" y="175">П0: OPC UA, ознаки</text>
+  <text class="lt" x="137" y="189">вібрації (у межах зони)</text>
+
+  <path class="l" d="M225,248 H295" marker-end="url(#a)"/>
+  <text class="lt" x="40" y="300">П1 → брокер: telemetry,</text>
+  <text class="lt" x="40" y="314">mTLS (сертифікат cnc-1),</text>
+  <text class="lt" x="40" y="328">тег HMAC, seq, ts</text>
+
+  <path class="l" d="M440,220 C470,150 490,118 530,118" marker-end="url(#a)"/>
+  <text class="lt" x="290" y="100">П2 → перевіряльник:</text>
+  <text class="lt" x="290" y="114">telemetry, mTLS verifier</text>
+  <path class="l" d="M545,146 C520,190 490,215 455,232" marker-end="url(#a)"/>
+  <text class="lt" x="540" y="178">П3: verified</text>
+
+  <path class="l" d="M455,258 H530" marker-end="url(#a)"/>
+  <text class="lt" x="525" y="296">П4: verified,</text>
+  <text class="lt" x="525" y="310">mTLS ditto</text>
+
+  <path class="l" d="M680,262 C700,300 700,328 710,328" marker-end="url(#a)"/>
+  <text class="lt" x="690" y="372">П5: SSE</text>
+  <path class="l" d="M680,236 C695,225 700,218 710,218" marker-end="url(#a)"/>
+  <text class="lt" x="672" y="180">П6: стан, SSE</text>
+
+  <path class="l" d="M860,218 C900,218 905,265 930,270" marker-end="url(#a)"/>
+  <text class="lt" x="915" y="200">П7: HTTP, SSE</text>
+  <text class="warn" x="915" y="214">без TLS</text>
+
+  <path class="l" d="M860,328 C895,328 905,305 930,300" marker-end="url(#a)"/>
+  <text class="lt" x="915" y="355">П9: Grafana,</text>
+  <text class="warn" x="915" y="369">HTTP без TLS</text>
+
+  <path class="l" d="M860,448 C910,448 1000,400 1030,320" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text class="lt" x="935" y="455">П8: WebSocket</text>
+  <text class="warn" x="935" y="469">ws:// без TLS</text>
+
+  <path d="M375,420 V276" stroke="#c0392b" stroke-width="1.4" stroke-dasharray="5 3" fill="none" marker-end="url(#r)"/>
+  <text class="warn" x="368" y="310" text-anchor="end">без сертифіката,</text>
+  <text class="warn" x="368" y="324" text-anchor="end">чужий топік,</text>
+  <text class="warn" x="368" y="338" text-anchor="end">підміна,</text>
+  <text class="warn" x="368" y="352" text-anchor="end">відтворення</text>
+
+  <text x="15" y="25" font-size="14" font-weight="700" fill="#1b2a3a">DFD каналу телеметрії верстата cnc-1 (ЛР 4)</text>
+  <text x="15" y="548" font-size="11" fill="#555">Штрихові рамки — межі довіри (зони IEC 62443). Топіки: pzks/cnc-1/telemetry — від шлюзу; pzks/cnc-1/verified — після перевірки. Червоним — потоки без TLS (залишкові ризики).</text>
+</svg>
