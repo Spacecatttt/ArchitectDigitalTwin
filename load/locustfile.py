@@ -7,21 +7,32 @@
 кількість шлюзів зростає за STEPS. Усі шлюзи пишуть в один двійник cnc-1, тож
 вимірюється пропускна здатність платформи для одного двійника. Кожне надіслане
 повідомлення записується в results/sent.csv для підрахунку втрат.
+
+ЛР 4: шлюзи підключаються через взаємний TLS із сертифікатом cnc-1 і
+підписують повідомлення тегом HMAC (emulator/secure.py). Змінні середовища
+STEPS і STEP_TIME задають ступені — так навантаження використовує
+експеримент (experiment/run.py, STEPS=2: стале 10 повідомлень/с).
 """
 import csv
 import itertools
 import json
 import os
+import sys
 import time
 
-import paho.mqtt.client as mqtt
 from locust import LoadTestShape, User, constant_throughput, task
+
+sys.path.insert(0, "emulator")
+from secure import connect, first_seq, load_key, sign  # noqa: E402
 
 TOPIC = "pzks/cnc-1/telemetry"
 RATE = 5                                        # повідомлень за секунду на один шлюз
-STEPS = [1, 2, 5, 10, 20, 40, 80]               # кількість шлюзів на кожному ступені
+# кількість шлюзів на кожному ступені; STEPS=2 — стале навантаження 10 пов./с
+STEPS = [int(n) for n in
+         os.getenv("STEPS", "1,2,5,10,20,40,80").split(",")]
 STEP_TIME = int(os.getenv("STEP_TIME", "60"))   # тривалість ступеня, с
-SEQ = itertools.count(1_000_000)                # номери не перетинаються з емулятором
+SEQ = itertools.count(first_seq() + 1)          # номери не повторюються
+KEY = load_key("cnc-1")
 LOG_FILE = open("results/sent.csv", "w", newline="")
 LOG = csv.writer(LOG_FILE)
 LOG.writerow(["seq", "ts", "rate"])
@@ -38,9 +49,7 @@ class Gateway(User):
     wait_time = constant_throughput(RATE)
 
     def on_start(self):
-        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
-        self.client.connect("127.0.0.1", 1883)   # не localhost (::1 у Windows)
-        self.client.loop_start()
+        self.client = connect("cnc-1")          # ЛР 4: взаємний TLS
 
     def on_stop(self):
         self.client.loop_stop()
@@ -48,7 +57,7 @@ class Gateway(User):
 
     @task
     def publish(self):
-        msg = {"seq": next(SEQ), "ts": int(time.time() * 1000), **STATE}
+        msg = sign(KEY, TOPIC, {"seq": next(SEQ), "ts": int(time.time() * 1000), **STATE})
         start = time.perf_counter()
         info = self.client.publish(TOPIC, json.dumps(msg), qos=1)
         info.wait_for_publish(timeout=5)
