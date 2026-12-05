@@ -42,7 +42,36 @@
 ## Середовище
 
 <!-- AUTO:environment -->
-_Буде вписано з `results/experiment_env.txt` після прогону: дата, редакція коду, ОС, процесор, Python, `docker compose images`, версії бібліотек._
+```
+Дата: 2026-12-06 16:29
+Редакція коду: 046c296
+ОС: Windows-11-10.0.26300-SP0
+Процесор: Intel64 Family 6 Model 183 Stepping 1, GenuineIntel, логічних ядер 20
+Python: 3.14.7
+
+docker compose images:
+CONTAINER            REPOSITORY                    TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+dt-connectivity-1    eclipse/ditto-connectivity    3.9.7               linux/amd64         a2538ef99c8e        264MB               5 weeks ago
+dt-ditto-ui-1        eclipse/ditto-ui              3.9.7               linux/amd64         586c0a8bd482        26MB                5 weeks ago
+dt-gateway-1         eclipse/ditto-gateway         3.9.7               linux/amd64         9100d5de3580        235MB               5 weeks ago
+dt-grafana-1         grafana/grafana               13.0                linux/amd64         28476aa8096c        359MB               5 weeks ago
+dt-influxdb-1        influxdb                      2.9                 linux/amd64         8f106f7ff126        111MB               5 weeks ago
+dt-mongodb-1         mongo                         7.0                 linux/amd64         8bb4442761a6        297MB               5 weeks ago
+dt-mosquitto-1       eclipse-mosquitto             2                   linux/amd64         860aeb5d63ce        13MB                5 weeks ago
+dt-nginx-1           nginx                         1.27-alpine         linux/amd64         65645c7bb6a0        21MB                5 weeks ago
+dt-policies-1        eclipse/ditto-policies        3.9.7               linux/amd64         6eb57a7fc300        231MB               5 weeks ago
+dt-swagger-ui-1      swaggerapi/swagger-ui         v5.9.1              linux/amd64         fb6a252ed453        40.6MB              5 weeks ago
+dt-things-1          eclipse/ditto-things          3.9.7               linux/amd64         fa9d9a89ee4c        234MB               5 weeks ago
+dt-things-search-1   eclipse/ditto-things-search   3.9.7               linux/amd64         21bce8a55249        233MB               5 weeks ago
+dt-web-1             nginx                         1.27-alpine         linux/amd64         65645c7bb6a0        21MB                5 weeks ago
+
+Бібліотеки (з pip freeze, повністю — results/experiment_env.txt):
+influxdb-client==1.50.0
+locust==2.48.0
+paho-mqtt==2.2.0
+pytest==9.2.0
+requests==2.34.2
+```
 <!-- /AUTO:environment -->
 
 ## Загрози валідності
@@ -57,11 +86,28 @@ _Буде вписано з `results/experiment_env.txt` після прогон
 ## Результати
 
 <!-- AUTO:results -->
-_Результати буде вписано після прогону `python experiment/run.py` і `python experiment/analyze.py`._
+| Варіант | n | Середнє медіан, мс | s, мс | Інтервал 95 %, мс | p95 L (середнє / найбільше), мс | Показано станів, % | Запитів API/хв |
+|---|---|---|---|---|---|---|---|
+| A | 8 | 105.5 | 12.06 | 95.4 … 115.5 | 185.6 / 205.7 | 20.3 | 120 |
+| B | 8 | 15.4 | 1.13 | 14.4 … 16.3 | 22.2 / 26.0 | 100.0 | 2 |
+
+- Різниця A − B: 90.1 мс, інтервал 95 %: 80.0 … 100.2 мс
+- Велч: t = 21.03, ν = 7.1, критичне значення 2.365 — H0 відхилено
+- Розмір ефекту d = 10.52
+- Зменшення: 85%, нижня межа 76%; поріг 40% досягнуто
+- NFR-02 (p95 ≤ 500 мс у кожному прогоні): B — найбільше 26 мс (виконано); A — найбільше 206 мс (виконано)
+
+Прогін 2026-12-06 16:29, редакція `046c296`; сирі дані — `results/experiment.csv`, середовище — `results/experiment_env.txt`.
 <!-- /AUTO:results -->
 
 ## Висновок
 
 <!-- AUTO:conclusion -->
-_Висновок буде сформульовано за результатами: різниця з інтервалом, розмір ефекту, практична значущість в одиницях NFR-02 і ціна рішення._
+H0 відхилено (Велч: t = 21.03 при критичному 2.365, ν = 7.1). Push-сповіщення змінили середню медіану затримки «датчик — подання» з 105.5 до 15.4 мс — на **90.1 мс (інтервал 95 %: 80.0 … 100.2 мс)**, тобто на 85% (нижня межа 76%) за порога 40%. Розмір ефекту d = 10.52.
+
+**Гіпотезу Г-01 підтверджено** для навантаження 10 пов./с на одному ПК. Велике d відображає малий розкид між прогонами, тому про користь для оператора говорить різниця в мілісекундах, а не d. 
+
+Практична значущість в одиницях вимоги NFR-02 (p95 ≤ 500 мс): найбільший p95 прогону — A 206 мс (виконано), B 26 мс (виконано). Опитування показало оператору лише 20 % станів (push — 100 %), тобто короткий епізод автоколивань (6 с) за опитування видно, але проміжні значення губляться.
+
+Ціна рішення: варіант A робить 120 запитів до API за хвилину на кожну відкриту панель, B — одне постійне з’єднання SSE на весь прогін. За push сервер тримає відкрите з’єднання на кожного глядача й надсилає всі 10 станів за секунду, а подання мусить само обмежувати частоту перемальовування (у `ui/index.html` це вже зроблено, 4 рази на секунду).
 <!-- /AUTO:conclusion -->

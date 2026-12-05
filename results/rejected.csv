@@ -1,0 +1,7 @@
+received_ms,topic,seq,reason
+1796570919936,pzks/cnc-1/telemetry,1000003,тег
+1796570921471,pzks/cnc-1/telemetry,1000002,дублікат
+1796570922994,pzks/cnc-1/telemetry,1000004,час
+1796570930331,pzks/cnc-1/telemetry,2000002,тег
+1796570932480,pzks/cnc-1/telemetry,2000003,дублікат
+1796570955268,pzks/cnc-1/telemetry,2000306,час

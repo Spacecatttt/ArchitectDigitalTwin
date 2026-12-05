@@ -109,6 +109,8 @@ python platform/connection.py
 python emulator/emulator.py --rate 10        # подання: http://localhost:8090/ui/
 ```
 
+> З ЛР 4 канал захищено: перед `docker compose up` потрібні сертифікати (`sh security/pki.sh`), а між брокером і Ditto працює перевіряльник `security/verifier.py`. Повна послідовність — у розділі «Запуск з нуля» нижче.
+
 Адреси: API Ditto <http://localhost:8080/api/2> (ditto/ditto), вебконсоль <http://localhost:8080/ui/>, моделі <http://localhost:8090/twin/>, подання <http://localhost:8090/ui/>, InfluxDB <http://localhost:8086> (admin/admin-2026), Grafana <http://localhost:3000> (admin/admin).
 
 ---
@@ -137,3 +139,48 @@ cd session && node bot.js                                     # окремий �
 Адреси: <http://localhost:8090/scene/?view=near> (також `hall`, `far`, `aisle`); вимірювання — `?bench=30&label=before[&opt=inst,ktx2,simp,defer]`; багатокористувацький режим — `?name=tekhnolog&profile=city|lan|mobile[&mode=extrap][&measure=60]`. Моделі відтворюються: `node tools/make-model.mjs`, `npx gltfpack -i models/cnc-machine.glb -o models/cnc-machine-lod1.glb -si 0.03 -kn -ke`, `npx gltfpack -i models/cnc-machine.glb -o models/cnc-machine-s.glb -si 0.1 -kn -ke`, `node tools/ktx2.mjs models/hall.glb models/hall-ktx2.glb`.
 
 Без Docker сцену можна перевірити із заглушкою API Ditto: `node scene/tools/mock-ditto.mjs` (порт 8081) і будь-який nginx з `platform/web.conf`, де `proxy_pass` вказує на `127.0.0.1:8081`.
+
+---
+
+# ЛР 4. Кібербезпека каналу, верифікація, експеримент, ресурси
+
+Канал телеметрії захищено як властивість архітектури (ADR-0006): брокер приймає лише клієнтів із сертифікатом навчального центру сертифікації (взаємний TLS 1.3, порт 8883, порт 1883 закрито), ім’я користувача MQTT — CN сертифіката, файл прав дає шлюзу верстата запис лише у власний топік; кожне повідомлення несе тег HMAC-SHA-256 над топіком, `seq`, `ts` і даними; перевіряльник `security/verifier.py` перевіряє тег і умову прийому (вікно номерів 64, відхилення часу 5 с) і ретранслює прийняте в `pzks/<верстат>/verified`, з якого читає Ditto.
+
+| Каталог / файл | Зміст |
+|---|---|
+| `security/` | `pki.sh` — центр сертифікації й ключі HMAC; `verifier.py` — перевіряльник; `attack.py` — 6 сценаріїв атак |
+| `emulator/secure.py` | спільний модуль каналу: mTLS-підключення, тег, номери між запусками |
+| `platform/` | `mosquitto.conf` (8883, mTLS), `acl`, `docker-compose.yml`, `connection.json` / `connection.py` (Ditto через TLS) — оновлено |
+| `tests/`, `pytest.ini` | 14 модульних (без мережі) і 10 інтеграційних тестів |
+| `experiment/` | `run.py`, `analyze.py` — експеримент Г-01 (опитування 500 мс проти push SSE) |
+| `tools/` | `run_lr4.sh` — увесь прогін ЛР 4 однією командою; `lr4_report.py` — вписує результати в документи |
+| `docs/` | `threat-model.md`, `diagrams/dfd.*`, `vv-plan.md`, `experiment.md`, `resources.md`, `roadmap.md`, `summary.md`, `adr/0006-…` |
+
+## Запуск з нуля
+
+Потрібні: Git, Docker Compose 2.24+ (≥ 4 ГБ пам’яті для Docker), Python 3.11+, Node.js 22+, OpenSSL 3 (у Windows — з Git Bash; команди виконувати в Git Bash). Усього, чого немає в репозиторії (`platform/ditto`, сертифікати, ключі HMAC, залежності, тайли рельєфу), відтворюють ці команди:
+
+```
+git clone https://github.com/Spacecatttt/ArchitectDigitalTwin.git dt-platform && cd dt-platform
+python -m venv .venv && source .venv/bin/activate      # Windows (Git Bash): source .venv/Scripts/activate
+pip install -r requirements.txt
+git -c advice.detachedHead=false clone --depth 1 --branch 3.9.7 https://github.com/eclipse-ditto/ditto.git platform/ditto
+sh security/pki.sh                                     # сертифікати platform/certs і ключі HMAC security/keys
+(cd platform && docker compose up -d)                  # ≈ 2–3 хв до стану UP: curl http://127.0.0.1:8080/health
+curl -u ditto:ditto -X PUT -H "Content-Type: application/json" --data @twin/policy.json http://127.0.0.1:8080/api/2/policies/org.pzks:cnc-1
+curl -u ditto:ditto -X PUT -H "Content-Type: application/json" --data @twin/cnc-1.json http://127.0.0.1:8080/api/2/things/org.pzks:cnc-1
+python platform/connection.py                          # «Стан з’єднання: open»
+python security/verifier.py                            # термінал 2
+python sync/historian.py                               # термінал 3
+python emulator/emulator.py --rate 10                  # подання: http://127.0.0.1:8090/ui/
+pytest tests/test_unit.py -v                           # без платформи
+pytest -v -rP --junitxml=results/tests.xml             # емулятор зупинено, перевіряльник та історик працюють
+```
+
+3D-сцена (ЛР 3): `cd scene && npm ci && node tools/make-tiles.mjs`, далі <http://127.0.0.1:8090/scene/?view=near>; сервер сеансу — `cd session && npm ci && node server.js`.
+
+**Увесь прогін ЛР 4 однією командою** (платформа працює, емулятор зупинено; перевіряльник та історик сценарій запускає сам, ≈ 20 хв): `sh tools/run_lr4.sh`. Він виконує емулятор і перевірку узгодженості, атаки, тести, експеримент, вписує результати в `docs/` (`tools/lr4_report.py`) і повертає результати ЛР 2 у `results/`. Окремо: `python security/attack.py`, `python experiment/run.py && python experiment/analyze.py`.
+
+**Секрети не в Git:** `platform/certs/*.key`, `security/keys/`, `emulator/seq.txt` — у `.gitignore`; перевірка — `git ls-files | grep -c '\.key$'` має дати 0. Сертифікати `*.crt` секретом не є.
+
+Документи ЛР 4: модель загроз `docs/threat-model.md`, план V&V `docs/vv-plan.md`, експеримент `docs/experiment.md`, ресурси `docs/resources.md`, дорожня карта `docs/roadmap.md`, підсумок і план доповіді `docs/summary.md`.

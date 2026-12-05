@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="24" time="38.125" timestamp="2026-12-06T16:28:47.417097+01:00" hostname="G6X"><testcase classname="tests.test_integration" name="test_genuine_message_reaches_twin_and_history" time="2.155"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_integration" name="test_forged_message_does_not_change_twin" time="2.113"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_integration" name="test_duplicate_is_applied_once" time="1.086"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_integration" name="test_sync_latency_nfr01" time="18.596"><system-out>--------------------------------- Captured Out ---------------------------------
+n=300 втрачено=0 понад 200 мс: 0, допустимо 15; p95=18 мс
+
+</system-out></testcase><testcase classname="tests.test_integration" name="test_all_fields_reach_twin" time="0.037"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_integration" name="test_out_of_range_value_rejected" time="3.129"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_integration" name="test_stale_timestamp_rejected" time="2.111"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_integration" name="test_foreign_topic_denied_by_acl" time="3.089"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_integration" name="test_client_without_certificate_rejected" time="2.034"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_integration" name="test_plaintext_mqtt_port_closed" time="2.838"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_genuine_message_accepted" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_changed_field_rejected[change0]" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_changed_field_rejected[change1]" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_changed_field_rejected[change2]" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_changed_field_rejected[change3]" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_other_topic_rejected" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_window_and_duplicates" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_stale_time_rejected" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_mapping_to_twin_model" time="0.045"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_mapping_covers_all_contract_fields" time="0.041"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_emulator_stays_within_model_ranges" time="0.068"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_window_boundary" time="0.000"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_time_tolerance_boundary" time="0.001"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase><testcase classname="tests.test_unit" name="test_check_is_fast_enough_for_10_machines" time="0.039"><system-out>--------------------------------- Captured Out ---------------------------------
+
+</system-out></testcase></testsuite></testsuites>
